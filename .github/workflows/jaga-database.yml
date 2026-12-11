@@ -1,0 +1,29 @@
+# Penjaga kedua: menyapa database Tabungan setiap hari agar Supabase tidak menjeda proyek.
+# Jika gagal, GitHub otomatis mengirim email peringatan ke pemilik repo.
+name: Jaga database tetap aktif
+
+on:
+  schedule:
+    - cron: "43 14 * * *"   # setiap hari 21.43 WIB
+  workflow_dispatch:
+
+jobs:
+  sapa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sapa database lewat Supabase
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o out.json -w "%{http_code}" -X POST \
+              "https://csgzqrdxevrprsnselsn.supabase.co/rest/v1/rpc/ringkasan" \
+              -H "apikey: sb_publishable_U0U_jMlBeNdjJjCKzXJ-Mw_5L3HzcNW" \
+              -H "Content-Type: application/json" -d "{}")
+            echo "Percobaan $i: HTTP $code"; cat out.json; echo
+            [ "$code" = "200" ] && exit 0
+            sleep 30
+          done
+          echo "Database tidak menjawab - kemungkinan dijeda. Buka supabase.com lalu klik Resume project."
+          exit 1
+      - name: Sapa aplikasi di Vercel
+        if: always()
+        run: curl -s --max-time 30 https://tabungan-bersama-gamma.vercel.app/api/ping || true
